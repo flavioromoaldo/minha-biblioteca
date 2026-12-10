@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e27">
+<meta name="description" content="Minha Biblioteca — sua biblioteca pessoal de PDFs, offline, no celular.">
+<title>Minha Biblioteca</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- ============ LIBRARY ============ -->
+  <main id="view-library" class="view">
+    <header class="app-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">📚</span><div><h1>Minha Biblioteca</h1><p id="library-summary" class="brand-sub">Seus livros, no seu celular</p></div></div>
+      <div class="header-actions">
+        <button id="btn-theme" class="icon-btn" aria-label="Alternar tema claro/escuro" title="Tema">◐</button>
+        <button id="btn-stats" class="icon-btn" aria-label="Estatísticas" title="Estatísticas">📊</button>
+        <button id="btn-settings" class="icon-btn" aria-label="Configurações" title="Configurações">⚙️</button>
+      </div>
+    </header>
+
+    <div id="reminder-banner" class="banner hidden" role="status"></div>
+    <div id="migration-banner" class="banner hidden" role="status"></div>
+
+    <section id="stats-card" class="stats-card" aria-label="Resumo de leitura">
+      <div class="stats-row">
+        <div class="stat"><span class="stat-num" id="stat-week">0</span><span class="stat-label">pág. esta semana</span></div>
+        <div class="stat"><span class="stat-num" id="stat-streak">🔥 0 dias</span><span class="stat-label">sequência</span></div>
+        <div class="stat"><span class="stat-num" id="stat-goal">0/12</span><span class="stat-label">meta do ano</span></div>
+      </div>
+      <div class="goal-bar"><div id="goal-fill" class="goal-fill" style="width:0%"></div></div>
+      <p id="goal-pace" class="goal-pace"></p>
+    </section>
+
+    <section id="continue-section" class="continue-section hidden" aria-label="Continuar lendo">
+      <h2>Continuar lendo</h2>
+      <div id="continue-row" class="continue-row"></div>
+    </section>
+
+    <div class="search-row">
+      <div class="search-box"><span class="search-icon" aria-hidden="true">🔍</span><input id="search" type="search" placeholder="Buscar por título ou autor" aria-label="Buscar por título ou autor" autocomplete="off"><button id="btn-clear-search" class="clear-search" aria-label="Limpar busca" title="Limpar busca">✕</button></div>
+      <button id="btn-view-toggle" class="icon-btn" aria-label="Alternar grade/lista" title="Grade / Lista">▦</button>
+    </div>
+
+    <div id="chips" class="chips" role="group" aria-label="Filtrar por situação">
+      <button class="chip active" data-filter="todos">Todos</button>
+      <button class="chip" data-filter="lendo">Lendo</button>
+      <button class="chip" data-filter="quero-ler">Quero ler</button>
+      <button class="chip" data-filter="lido">Lido</button>
+      <button class="chip" data-filter="favoritos">Favoritos</button>
+      <button class="chip" data-filter="sem-arquivo">Sem arquivo</button>
+    </div>
+
+    <div class="toolbar">
+      <span id="result-count" class="result-count">0 livros</span>
+      <label class="sort-label">Ordenar
+        <select id="sort" aria-label="Ordenar por">
+          <option value="titulo">Título</option>
+          <option value="autor">Autor</option>
+          <option value="recentes">Recentes</option>
+          <option value="ultima-leitura">Última leitura</option>
+          <option value="progresso">Progresso</option>
+          <option value="avaliacao">Avaliação</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="grid" class="grid" aria-live="polite"></div>
+    <p id="empty-state" class="empty-state hidden">Nenhum livro por aqui ainda.<br>Toque em <b>+ Adicionar livro</b> para começar.</p>
+
+    <button id="btn-add" class="add-btn">＋ Adicionar PDFs do celular</button>
+    <input id="file-input" type="file" accept=".pdf,application/pdf" multiple hidden>
+    <p class="drive-hint">Você pode escolher <b>vários PDFs de uma vez</b> dos arquivos do celular. Livros que já existem são reconhecidos e o arquivo é reanexado sem perder o progresso.</p>
+    <div id="import-progress" class="import-progress"></div>
+  </main>
+
+  <!-- ============ DETAIL ============ -->
+  <section id="view-detail" class="view hidden" aria-label="Detalhes do livro">
+    <header class="sub-header">
+      <button id="btn-detail-back" class="icon-btn" aria-label="Voltar">←</button>
+      <h2 id="detail-title-h">Detalhes</h2>
+      <button id="btn-detail-fav" class="icon-btn" aria-label="Favoritar">♡</button>
+    </header>
+    <div class="detail-body">
+      <div class="detail-cover-wrap"><img id="detail-cover" class="detail-cover" alt="Capa do livro"></div>
+      <h2 id="detail-title"></h2>
+      <p id="detail-author" class="detail-author"></p>
+      <span id="detail-status" class="status-chip"></span>
+      <div id="detail-stars" class="stars" role="group" aria-label="Avaliação em estrelas"></div>
+      <p id="detail-progress" class="detail-progress"></p>
+      <div class="progress-track big"><div id="detail-progress-fill" class="progress-fill"></div></div>
+      <p id="detail-meta" class="detail-meta"></p>
+      <div class="detail-actions">
+        <button id="btn-continue" class="primary-btn">Continuar lendo</button>
+        <button id="btn-detail-notes" class="secondary-btn">Notas</button>
+        <button id="btn-detail-quotes" class="secondary-btn">Citações</button>
+      </div>
+      <div class="detail-actions">
+        <button id="btn-edit-meta" class="text-btn">Editar título/autor</button>
+        <button id="btn-replace-cover" class="text-btn">Trocar capa</button>
+        <button id="btn-export-notes" class="text-btn">Exportar notas (.md)</button>
+        <button id="btn-remove-book" class="text-btn danger">Remover livro</button>
+      </div>
+      <input id="cover-input" type="file" accept="image/*" hidden>
+      <div id="detail-notes-list" class="notes-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ READER ============ -->
+  <section id="view-reader" class="view hidden" aria-label="Leitor">
+    <header id="reader-topbar" class="reader-topbar">
+      <button id="btn-reader-back" class="icon-btn" aria-label="Voltar à biblioteca">←</button>
+      <span id="reader-title" class="reader-title"></span>
+      <button id="btn-toc" class="icon-btn" aria-label="Sumário" title="Sumário">☰</button>
+      <button id="btn-reader-menu" class="icon-btn" aria-label="Opções do leitor" title="Opções">⋯</button>
+    </header>
+    <div id="reader-menu" class="reader-menu hidden">
+      <div class="menu-row"><span>Modo</span>
+        <div class="seg" role="group" aria-label="Modo de leitura">
+          <button data-mode="pagina" class="seg-btn active" aria-label="Modo página">Página</button>
+          <button data-mode="texto" class="seg-btn" aria-label="Modo texto">Texto</button>
+          <button data-mode="meia" class="seg-btn" aria-label="Meia página">Meia página</button>
+        </div>
+      </div>
+      <div class="menu-row"><span>Zoom</span>
+        <div class="zoom-row">
+          <button id="btn-zoom-out" class="icon-btn" aria-label="Diminuir zoom">−</button>
+          <span id="zoom-label">100%</span>
+          <button id="btn-zoom-in" class="icon-btn" aria-label="Aumentar zoom">+</button>
+        </div>
+      </div>
+      <div class="menu-row"><span>Tamanho da letra</span>
+        <div class="zoom-row">
+          <button id="btn-font-minus" class="icon-btn" aria-label="Diminuir letra">Aa−</button>
+          <span id="font-label">19</span>
+          <button id="btn-font-plus" class="icon-btn" aria-label="Aumentar letra">Aa+</button>
+        </div>
+      </div>
+      <div class="menu-row"><span>Ir para a página</span>
+        <div class="goto-row">
+          <input id="goto-input" type="number" min="1" inputmode="numeric" aria-label="Ir para a página">
+          <button id="btn-goto" class="secondary-btn">Ir</button>
+        </div>
+      </div>
+      <button id="btn-add-note" class="secondary-btn wide">✎ Nova nota nesta página</button>
+      <button id="btn-add-quote" class="secondary-btn wide">❝ Nova citação nesta página</button>
+      <button id="btn-immersive" class="secondary-btn wide">⛶ Tela cheia (esconder botões)</button>
+    </div>
+    <div id="toc-panel" class="toc-panel hidden"><h3>Sumário</h3><div id="toc-list"></div></div>
+    <div id="text-banner" class="banner warn hidden" role="status">Esta página é uma imagem — volte ao modo Página.</div>
+    <div id="reader-scroll" class="reader-scroll" tabindex="0">
+      <div id="pages" class="pages"></div>
+      <div id="text-mode" class="text-mode hidden"></div>
+    </div>
+    <div id="half-indicator" class="half-indicator hidden">1/2</div>
+    <footer id="reader-bottombar" class="reader-bottombar">
+      <div class="reader-nav">
+        <button id="btn-prev" class="nav-btn" aria-label="Página anterior">‹ Anterior</button>
+        <span id="page-label" class="page-label">Pág. 1 de 1</span>
+        <button id="btn-next" class="nav-btn" aria-label="Próxima página">Próxima ›</button>
+      </div>
+      <div class="slider-row">
+        <input id="page-slider" type="range" min="1" max="1" value="1" step="1" aria-label="Ir para a página">
+        <span id="slider-bubble" class="slider-bubble hidden">1</span>
+      </div>
+    </footer>
+    <div id="zoom-panel" class="zoom-panel hidden" role="group" aria-label="Zoom da página">
+      <button id="btn-zoom-panel-out" class="zoom-panel-btn" aria-label="Diminuir zoom">−</button>
+      <input id="zoom-slider" type="range" min="50" max="300" step="5" value="100" aria-label="Zoom da página em porcentagem">
+      <span id="zoom-panel-value" class="zoom-panel-value">100%</span>
+      <button id="btn-zoom-panel-in" class="zoom-panel-btn" aria-label="Aumentar zoom">+</button>
+    </div>
+    <button id="btn-zoom-toggle" class="zoom-toggle" aria-label="Mostrar ou ocultar o zoom" aria-expanded="false" title="Zoom">🔍</button>
+    <div id="reader-progress-line" class="reader-progress-line"><div id="reader-progress-fill"></div></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="view-settings" class="view hidden" aria-label="Configurações">
+    <header class="sub-header">
+      <button id="btn-settings-back" class="icon-btn" aria-label="Voltar">←</button>
+      <h2>Configurações</h2>
+    </header>
+    <div class="settings-body">
+      <h3>Backup</h3>
+      <p class="hint">O backup salva livros, progresso, notas e citações — <b>sem</b> os arquivos PDF. Guarde-o num lugar seguro: se os dados deste navegador forem apagados, a biblioteca some junto.</p>
+      <button id="btn-export-backup" class="secondary-btn wide">Exportar backup (.json)</button>
+      <button id="btn-import-backup" class="secondary-btn wide">Importar backup (.json)</button>
+      <input id="backup-input" type="file" accept=".json,application/json" hidden>
+      <div id="backup-preview" class="backup-preview hidden"></div>
+
+      <h3>Meta do ano</h3>
+      <label class="field">Livros por ano
+        <input id="goal-input" type="number" min="1" max="365" inputmode="numeric">
+      </label>
+
+      <h3>Lembrete diário</h3>
+      <label class="field switch-row">Lembrete de leitura
+        <input id="reminder-on" type="checkbox">
+      </label>
+      <label class="field">Horário do lembrete
+        <input id="reminder-time" type="time" value="20:00">
+      </label>
+      <button id="btn-notify" class="secondary-btn wide">Ativar notificações</button>
+
+      <h3>Aparência</h3>
+      <label class="field">Tema
+        <select id="theme-select">
+          <option value="dark">Escuro</option>
+          <option value="light">Claro</option>
+        </select>
+      </label>
+      <label class="field">Visualização da biblioteca
+        <select id="view-select">
+          <option value="grid">Grade</option>
+          <option value="list">Lista</option>
+        </select>
+      </label>
+      <div class="field">Cor das letras
+        <p class="hint">Vale para os textos do app e do modo Texto do leitor. <span id="text-color-name">Atual: padrão</span></p>
+        <div id="text-color-swatches" class="swatches" role="group" aria-label="Paletas de cor das letras">
+          <button type="button" class="swatch" data-color="" data-name="Padrão" title="Padrão" aria-label="Cor padrão das letras"><span class="swatch-dot swatch-default"></span>Padrão</button>
+          <button type="button" class="swatch" data-color="#ffffff" data-name="Branco" title="Branco" aria-label="Letras brancas"><span class="swatch-dot" style="background:#ffffff"></span>Branco</button>
+          <button type="button" class="swatch" data-color="#fde68a" data-name="Amarelo suave" title="Amarelo suave" aria-label="Letras amarelo suave"><span class="swatch-dot" style="background:#fde68a"></span>Amarelo</button>
+          <button type="button" class="swatch" data-color="#86efac" data-name="Verde" title="Verde" aria-label="Letras verdes"><span class="swatch-dot" style="background:#86efac"></span>Verde</button>
+          <button type="button" class="swatch" data-color="#67e8f9" data-name="Ciano" title="Ciano" aria-label="Letras ciano"><span class="swatch-dot" style="background:#67e8f9"></span>Ciano</button>
+          <button type="button" class="swatch" data-color="#f9a8d4" data-name="Rosa" title="Rosa" aria-label="Letras rosas"><span class="swatch-dot" style="background:#f9a8d4"></span>Rosa</button>
+          <button type="button" class="swatch" data-color="#c4b5fd" data-name="Violeta" title="Violeta" aria-label="Letras violeta"><span class="swatch-dot" style="background:#c4b5fd"></span>Violeta</button>
+        </div>
+        <label class="field">Ou escolha uma cor
+          <input id="text-color-input" type="color" value="#f1f5f9" aria-label="Escolher cor das letras">
+        </label>
+        <button id="btn-text-color-reset" type="button" class="secondary-btn wide">Voltar à cor padrão das letras</button>
+      </div>
+
+      <h3>Armazenamento</h3>
+      <p id="storage-info" class="hint">Calculando uso…</p>
+      <p class="hint">⚠️ Limpar os dados do site apaga a biblioteca. Faça backup regularmente.</p>
+      <button id="btn-install" class="secondary-btn wide hidden">Instalar aplicativo</button>
+      <p class="version">Minha Biblioteca v3.2</p>
+    </div>
+  </section>
+
+  <!-- ============ STATS ============ -->
+  <section id="view-stats" class="view hidden" aria-label="Estatísticas">
+    <header class="sub-header">
+      <button id="btn-stats-back" class="icon-btn" aria-label="Voltar">←</button>
+      <h2>Estatísticas</h2>
+    </header>
+    <div class="settings-body">
+      <div class="stats-grid">
+        <div class="stat-box"><span class="stat-num" id="st-books-finished">0</span><span class="stat-label">livros concluídos</span></div>
+        <div class="stat-box"><span class="stat-num" id="st-pages-total">0</span><span class="stat-label">páginas lidas</span></div>
+        <div class="stat-box"><span class="stat-num" id="st-minutes">0</span><span class="stat-label">minutos de leitura</span></div>
+        <div class="stat-box"><span class="stat-num" id="st-streak">🔥 0</span><span class="stat-label">dias de sequência</span></div>
+        <div class="stat-box"><span class="stat-num" id="st-longest">0</span><span class="stat-label">maior sequência (dias)</span></div>
+        <div class="stat-box"><span class="stat-num" id="st-avg-rating">—</span><span class="stat-label">avaliação média</span></div>
+      </div>
+      <h3>Páginas por mês</h3>
+      <div id="monthly-bars" class="monthly-bars"></div>
+      <h3>Livros por situação</h3>
+      <div id="status-bars" class="monthly-bars"></div>
+    </div>
+  </section>
+
+  <!-- ============ NOTE / QUOTE SHEET ============ -->
+  <div id="sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <h3 id="sheet-title">Nova nota</h3>
+      <p id="sheet-context" class="hint"></p>
+      <label class="field" id="sheet-selected-wrap">Texto selecionado
+        <textarea id="sheet-selected" rows="2" readonly></textarea>
+      </label>
+      <label class="field">Sua anotação
+        <textarea id="sheet-text" rows="4" placeholder="Escreva aqui…"></textarea>
+      </label>
+      <div class="sheet-actions">
+        <button id="btn-sheet-cancel" class="secondary-btn">Cancelar</button>
+        <button id="btn-sheet-save" class="primary-btn">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
